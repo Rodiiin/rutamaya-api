@@ -1,0 +1,2137 @@
+{
+  "info": {
+    "name": "RutaMaya API",
+    "description": "8 endpoints transaccionales + catálogos. Ejecutar en orden sobre una BD recién creada (docker compose down -v && docker compose up -d --build). Cada petición trae un test del status esperado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "boleto1",
+      "value": "1"
+    },
+    {
+      "key": "boleto2",
+      "value": "2"
+    },
+    {
+      "key": "boleto3",
+      "value": "4"
+    },
+    {
+      "key": "equipaje1",
+      "value": "1"
+    },
+    {
+      "key": "talon1",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Estado y catálogos",
+      "description": "Datos precargados por 03_seed.sql.",
+      "item": [
+        {
+          "name": "Status de la API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "status"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Catálogos (rutas, autobuses, conductores, andenes, pasajeros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. POST /corridas",
+      "description": "Programa corridas sobre rutas del seed. Crea la corrida y su asignación de autobús en una transacción.",
+      "item": [
+        {
+          "name": "Corrida 1: Mérida → Playa (08:00, bus 1) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "Llegada calculada: 13:00 (300 min).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 1,\n  \"idAutobus\": 1,\n  \"tipoServicio\": \"ECONOMICO\",\n  \"fechaHoraSalidaProg\": \"2026-12-20 08:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 2: Mérida → Cancún (15:00, bus 2) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "Llegada 19:00. Se usa para probar el descanso de 8 h.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 2,\n  \"idAutobus\": 2,\n  \"tipoServicio\": \"PRIMERA_CLASE\",\n  \"fechaHoraSalidaProg\": \"2026-12-20 15:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida con autobús FUERA_DE_SERVICIO ❌ 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 1,\n  \"idAutobus\": 3,\n  \"tipoServicio\": \"ECONOMICO\",\n  \"fechaHoraSalidaProg\": \"2026-12-21 08:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bus 2 otra vez a las 16:00 ❌ 400 (API: autobús ocupado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "El autobús 2 ya hace la corrida 2 de 15:00 a 19:00.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 2,\n  \"idAutobus\": 2,\n  \"tipoServicio\": \"ECONOMICO\",\n  \"fechaHoraSalidaProg\": \"2026-12-20 16:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 3: Mérida → Cancún (08:30, bus 4) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "Se cruza en horario con la corrida 1: sirve para probar traslape de conductor y cupo de andén.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 2,\n  \"idAutobus\": 4,\n  \"tipoServicio\": \"EJECUTIVO\",\n  \"fechaHoraSalidaProg\": \"2026-12-20 08:30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validar corrida 4 sin guardar ✅ (POST /corridas/validar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/validar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "validar"
+              ]
+            },
+            "description": "Revisa ruta, autobús y horario. No crea nada: es el paso previo al borrador del frontend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 1,\n  \"idAutobus\": 4,\n  \"tipoServicio\": \"ECONOMICO\",\n  \"fechaHoraSalidaProg\": \"2026-12-21 08:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 4 con conductor y andenes en una transacción ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "Así confirma el frontend el borrador: corrida, autobús, conductores y andenes juntos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 1,\n  \"idAutobus\": 4,\n  \"tipoServicio\": \"ECONOMICO\",\n  \"fechaHoraSalidaProg\": \"2026-12-21 08:00\",\n  \"conductores\": [\n    {\n      \"idConductor\": 3,\n      \"rol\": \"TITULAR\"\n    }\n  ],\n  \"andenes\": [\n    {\n      \"idAnden\": 1,\n      \"horaInicioProg\": \"2026-12-21 07:30\",\n      \"horaFinProg\": \"2026-12-21 08:15\"\n    },\n    {\n      \"idAnden\": 4,\n      \"horaInicioProg\": \"2026-12-21 09:30\",\n      \"horaFinProg\": \"2026-12-21 10:15\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borrador con conductor de licencia vencida ❌ 400 (trigger, no se guarda nada)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": "El trigger de conductor rechaza y se deshace toda la transacción: ni la corrida ni el andén quedan guardados.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": 2,\n  \"idAutobus\": 4,\n  \"tipoServicio\": \"ECONOMICO\",\n  \"fechaHoraSalidaProg\": \"2026-12-22 08:00\",\n  \"conductores\": [\n    {\n      \"idConductor\": 4,\n      \"rol\": \"TITULAR\"\n    }\n  ],\n  \"andenes\": [\n    {\n      \"idAnden\": 1,\n      \"horaInicioProg\": \"2026-12-22 07:30\",\n      \"horaFinProg\": \"2026-12-22 08:15\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar corridas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/corridas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Detalle corrida 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. POST /corridas/{id}/asignar-conductor",
+      "description": "Trigger trg_before_asignar_conductor: licencia vigente, sin traslape, 8 h de descanso.",
+      "item": [
+        {
+          "name": "Corrida 1 ← conductor 1 TITULAR ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "asignar-conductor"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 1,\n  \"rol\": \"TITULAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 1 ← conductor 2 RELEVO ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "asignar-conductor"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 2,\n  \"rol\": \"RELEVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 1 ← tercer conductor ❌ 400 (API: ya tiene RELEVO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "asignar-conductor"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 3,\n  \"rol\": \"RELEVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 2 ← conductor 4 ❌ 400 (trigger: licencia vencida)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/2/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "2",
+                "asignar-conductor"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 4,\n  \"rol\": \"TITULAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 2 ← conductor 1 ❌ 400 (trigger: < 8 h de descanso)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/2/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "2",
+                "asignar-conductor"
+              ]
+            },
+            "description": "Conductor 1 llega a las 13:00 y la corrida 2 sale a las 15:00.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 1,\n  \"rol\": \"TITULAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 3 ← conductor 2 ❌ 400 (trigger: horario traslapado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/3/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "3",
+                "asignar-conductor"
+              ]
+            },
+            "description": "Corrida 1 (08:00-13:00) y corrida 3 (08:30-12:30) se cruzan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 2,\n  \"rol\": \"TITULAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 2 ← conductor 3 TITULAR ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/2/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "2",
+                "asignar-conductor"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 3,\n  \"rol\": \"TITULAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. POST /corridas/{id}/asignar-anden",
+      "description": "Trigger trg_before_asignar_anden. El andén 2 (Mérida) tiene cupo_maximo = 1.",
+      "item": [
+        {
+          "name": "Corrida 1 ← andén 2 (07:30-08:15) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 2,\n  \"horaInicioProg\": \"2026-12-20 07:30\",\n  \"horaFinProg\": \"2026-12-20 08:15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Disponibilidad de andenes de la corrida 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/3/andenes-disponibles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "3",
+                "andenes-disponibles"
+              ]
+            },
+            "description": "Por terminal: operación, hora de paso, ventana sugerida y reservas de cada andén compatible."
+          }
+        },
+        {
+          "name": "Corrida 1 ← andén 1 de Mérida ❌ 400 (API: ya tiene andén en Mérida)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 1,\n  \"horaInicioProg\": \"2026-12-20 07:30\",\n  \"horaFinProg\": \"2026-12-20 08:15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 2 ← andén 5 Cancún (escala) ❌ 400 (API: en Cancún la ruta 2 desciende)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/2/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "2",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 5,\n  \"horaInicioProg\": \"2026-12-20 18:30\",\n  \"horaFinProg\": \"2026-12-20 19:15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 3 ← andén 2 (08:00-08:45) ❌ 400 (trigger: cupo lleno)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/3/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "3",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 2,\n  \"horaInicioProg\": \"2026-12-20 08:00\",\n  \"horaFinProg\": \"2026-12-20 08:45\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 3 ← andén 1 (cupo 2) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/3/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "3",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 1,\n  \"horaInicioProg\": \"2026-12-20 08:00\",\n  \"horaFinProg\": \"2026-12-20 08:45\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 1 ← andén 4 Valladolid (escala) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 4,\n  \"horaInicioProg\": \"2026-12-20 09:55\",\n  \"horaFinProg\": \"2026-12-20 10:05\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrida 2 ← andén 4 Valladolid ❌ 400 (API: la ruta no pasa ahí)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/2/asignar-anden",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "2",
+                "asignar-anden"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAnden\": 4,\n  \"horaInicioProg\": \"2026-12-20 16:55\",\n  \"horaFinProg\": \"2026-12-20 17:05\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. POST /boletos",
+      "description": "Trigger trg_before_boleto_traslape (INSERT). Ruta 1: 1 Mérida, 2 Valladolid, 3 Cancún, 4 Playa.",
+      "item": [
+        {
+          "name": "Asiento 5, tramo 1→2 ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"boleto1\", pm.response.json().data.idBoleto);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCorrida\": 1,\n  \"idPasajero\": 1,\n  \"idAsiento\": 5,\n  \"ordenEscalaOrigen\": 1,\n  \"ordenEscalaDestino\": 2,\n  \"tipoDescuento\": \"NINGUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Asiento 5, tramo 2→4 ✅ (mismo asiento, sin cruce)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"boleto2\", pm.response.json().data.idBoleto);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCorrida\": 1,\n  \"idPasajero\": 2,\n  \"idAsiento\": 5,\n  \"ordenEscalaOrigen\": 2,\n  \"ordenEscalaDestino\": 4,\n  \"tipoDescuento\": \"INAPAM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Asiento 5, tramo 1→3 ❌ 400 (trigger: traslape)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCorrida\": 1,\n  \"idPasajero\": 3,\n  \"idAsiento\": 5,\n  \"ordenEscalaOrigen\": 1,\n  \"ordenEscalaDestino\": 3,\n  \"tipoDescuento\": \"NINGUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Asiento 6, tramo 1→3 ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"boleto3\", pm.response.json().data.idBoleto);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCorrida\": 1,\n  \"idPasajero\": 3,\n  \"idAsiento\": 6,\n  \"ordenEscalaOrigen\": 1,\n  \"ordenEscalaDestino\": 3,\n  \"tipoDescuento\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Asiento de otro autobús ❌ 400 (API)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos"
+              ]
+            },
+            "description": "El asiento 25 es del autobús 2; la corrida 1 usa el autobús 1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCorrida\": 1,\n  \"idPasajero\": 4,\n  \"idAsiento\": 25,\n  \"ordenEscalaOrigen\": 1,\n  \"ordenEscalaDestino\": 4,\n  \"tipoDescuento\": \"NINGUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar boleto por folio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto1}}"
+              ]
+            },
+            "description": "Mérida → Valladolid (160 km) en ECONOMICO: 160 × 1.8 = $288.00"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. PATCH /boletos/{id}/cambiar-asiento",
+      "description": "Trigger trg_before_boleto_traslape (UPDATE).",
+      "item": [
+        {
+          "name": "Boleto 3 → asiento 5 ❌ 400 (trigger: traslape)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto3}}/cambiar-asiento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto3}}",
+                "cambiar-asiento"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAsiento\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Boleto 3 → asiento 7 ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto3}}/cambiar-asiento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto3}}",
+                "cambiar-asiento"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAsiento\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Boleto 1 → tramo 1→3 ❌ 400 (choca con 2→4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto1}}/cambiar-asiento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto1}}",
+                "cambiar-asiento"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordenEscalaDestino\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. POST /boletos/{id}/equipaje",
+      "description": "Documenta piezas con estado DOCUMENTADO.",
+      "item": [
+        {
+          "name": "Boleto 1 ← maleta (talón automático) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"equipaje1\", pm.response.json().data.idEquipaje);",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"talon1\", pm.response.json().data.talon);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto1}}/equipaje",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto1}}",
+                "equipaje"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Maleta negra\",\n  \"peso\": 18.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Boleto 1 ← caja (talón manual) ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto1}}/equipaje",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto1}}",
+                "equipaje"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Caja de cartón\",\n  \"peso\": 6,\n  \"talon\": \"RM-CAJA-0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Talón duplicado ❌ 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto2}}/equipaje",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto2}}",
+                "equipaje"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Otra caja\",\n  \"peso\": 4,\n  \"talon\": \"RM-CAJA-0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Boleto 2 ← mochila ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos/{{boleto2}}/equipaje",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos",
+                "{{boleto2}}",
+                "equipaje"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Mochila azul\",\n  \"peso\": 7.2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. PATCH /equipaje/{id}/estado",
+      "description": "Trigger trg_after_update_equipaje: exige talón al entregar y registra historial.",
+      "item": [
+        {
+          "name": "Maleta → EN_TRANSITO ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipaje/{{equipaje1}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipaje",
+                "{{equipaje1}}",
+                "estado"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"EN_TRANSITO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Maleta → DESCARGADO ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipaje/{{equipaje1}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipaje",
+                "{{equipaje1}}",
+                "estado"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"DESCARGADO\",\n  \"observacion\": \"Descargada en Valladolid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Maleta → ENTREGADO con talón incorrecto ❌ 400 (trigger)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipaje/{{equipaje1}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipaje",
+                "{{equipaje1}}",
+                "estado"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"ENTREGADO\",\n  \"talon\": \"RM-INCORRECTO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Maleta → ENTREGADO con talón correcto ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/equipaje/{{equipaje1}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipaje",
+                "{{equipaje1}}",
+                "estado"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"ENTREGADO\",\n  \"talon\": \"{{talon1}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ver maleta con su historial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/equipaje/{{equipaje1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipaje",
+                "{{equipaje1}}"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. PATCH /corridas/{id}/cancelar (al final)",
+      "description": "Trigger trg_after_cancelar_corrida. Va al final porque libera todo lo de la corrida 1.",
+      "item": [
+        {
+          "name": "Cancelar corrida 1 ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "cancelar"
+              ]
+            },
+            "description": "Revisa en la respuesta: boletos CANCELADO, conductores y unidad LIBERADO, andenes CANCELADA, equipaje DOCUMENTADO → DEVOLUCION_PENDIENTE (la maleta ENTREGADO no cambia)."
+          }
+        },
+        {
+          "name": "Cancelar otra vez ❌ 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/1/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "1",
+                "cancelar"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Corrida 2 ← conductor 1 RELEVO ✅ (ya quedó liberado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/corridas/2/asignar-conductor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "corridas",
+                "2",
+                "asignar-conductor"
+              ]
+            },
+            "description": "Antes fallaba por descanso; al cancelar la corrida 1 ya no cuenta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idConductor\": 1,\n  \"rol\": \"RELEVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vender boleto en corrida cancelada ❌ 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "try { console.log(pm.response.json().message); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/boletos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boletos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCorrida\": 1,\n  \"idPasajero\": 5,\n  \"idAsiento\": 10,\n  \"ordenEscalaOrigen\": 1,\n  \"ordenEscalaDestino\": 4,\n  \"tipoDescuento\": \"NINGUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

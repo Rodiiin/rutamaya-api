@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16
+    container_name: rutamaya_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rutamaya
+      POSTGRES_USER: rutamaya
+      POSTGRES_PASSWORD: rutamaya123
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres ejecuta estos .sql en orden alfabético (01, 02, 03)
+      # solo la primera vez, cuando el volumen está vacío.
+      - ./sql:/docker-entrypoint-initdb.d:ro
+      - rutamaya_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rutamaya -d rutamaya"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: rutamaya_api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DB_HOST: db            # nombre del servicio, no localhost
+      DB_PORT: 5432
+      DB_USER: rutamaya
+      DB_PASSWORD: rutamaya123
+      DB_NAME: rutamaya
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy   # espera a que Postgres termine de cargar los scripts
+
+volumes:
+  rutamaya_data:

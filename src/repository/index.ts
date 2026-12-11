@@ -1,0 +1,33 @@
+import { AppDataSource } from "../config/data-source.js";
+import { Terminal } from "../entity/Terminal.js";
+import { Ruta } from "../entity/Ruta.js";
+import { Escala } from "../entity/Escala.js";
+import { Anden } from "../entity/Anden.js";
+import { Autobus } from "../entity/Autobus.js";
+import { Asiento } from "../entity/Asiento.js";
+import { Conductor } from "../entity/Conductor.js";
+import { Corrida } from "../entity/Corrida.js";
+import { AsignacionConductor } from "../entity/AsignacionConductor.js";
+import { AsignacionUnidad } from "../entity/AsignacionUnidad.js";
+import { AsignacionAnden } from "../entity/AsignacionAnden.js";
+import { Pasajero } from "../entity/Pasajero.js";
+import { Boleto } from "../entity/Boleto.js";
+import { Equipaje } from "../entity/Equipaje.js";
+import { HistorialEquipaje } from "../entity/HistorialEquipaje.js";
+
+// Equivalente a los JpaRepository de Spring: TypeORM ya trae find, save, update, etc.
+export const terminalRepository = AppDataSource.getRepository(Terminal);
+export const rutaRepository = AppDataSource.getRepository(Ruta);
+export const escalaRepository = AppDataSource.getRepository(Escala);
+export const andenRepository = AppDataSource.getRepository(Anden);
+export const autobusRepository = AppDataSource.getRepository(Autobus);
+export const asientoRepository = AppDataSource.getRepository(Asiento);
+export const conductorRepository = AppDataSource.getRepository(Conductor);
+export const corridaRepository = AppDataSource.getRepository(Corrida);
+export const asignacionConductorRepository = AppDataSource.getRepository(AsignacionConductor);
+export const asignacionUnidadRepository = AppDataSource.getRepository(AsignacionUnidad);
+export const asignacionAndenRepository = AppDataSource.getRepository(AsignacionAnden);
+export const pasajeroRepository = AppDataSource.getRepository(Pasajero);
+export const boletoRepository = AppDataSource.getRepository(Boleto);
+export const equipajeRepository = AppDataSource.getRepository(Equipaje);
+export const historialEquipajeRepository = AppDataSource.getRepository(HistorialEquipaje);
